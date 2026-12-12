@@ -42,6 +42,42 @@ test("ignores empty text", function () {
   assertEqual(addTodo(list, "   "), list);
 });
 
+test("toggle flips done to true", function () {
+  var list = [{ id: 1, text: "a", done: false }, { id: 2, text: "b", done: false }];
+  assertEqual(toggleTodo(list, 2), [{ id: 1, text: "a", done: false }, { id: 2, text: "b", done: true }]);
+});
+
+test("toggle twice returns to false", function () {
+  var list = [{ id: 1, text: "a", done: false }];
+  assertEqual(toggleTodo(toggleTodo(list, 1), 1)[0].done, false);
+});
+
+test("toggle unknown id leaves list unchanged", function () {
+  var list = [{ id: 1, text: "a", done: false }];
+  assertEqual(toggleTodo(list, 99), list);
+});
+
+test("remove deletes matching todo", function () {
+  var list = [{ id: 1, text: "a", done: false }, { id: 2, text: "b", done: true }];
+  assertEqual(removeTodo(list, 1), [{ id: 2, text: "b", done: true }]);
+});
+
+test("remove unknown id leaves list unchanged", function () {
+  var list = [{ id: 1, text: "a", done: false }];
+  assertEqual(removeTodo(list, 99), list);
+});
+
+test("does not mutate the input list", function () {
+  var list = [{ id: 1, text: "a", done: false }, { id: 2, text: "b", done: true }];
+  var snapshot = JSON.stringify(list);
+  addTodo(list, "c");
+  assertEqual(JSON.stringify(list), snapshot);
+  toggleTodo(list, 1);
+  assertEqual(JSON.stringify(list), snapshot);
+  removeTodo(list, 2);
+  assertEqual(JSON.stringify(list), snapshot);
+});
+
 var summary = document.createElement("div");
 summary.id = "summary";
 summary.textContent = passed + " passed, " + failed + " failed";

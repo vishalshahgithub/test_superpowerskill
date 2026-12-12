@@ -7,3 +7,13 @@ function addTodo(list, text) {
   }
   return list.concat([{ id: maxId + 1, text: trimmed, done: false }]);
 }
+
+function toggleTodo(list, id) {
+  return list.map(function (t) {
+    return t.id === id ? { id: t.id, text: t.text, done: !t.done } : t;
+  });
+}
+
+function removeTodo(list, id) {
+  return list.filter(function (t) { return t.id !== id; });
+}
