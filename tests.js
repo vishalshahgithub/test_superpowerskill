@@ -78,6 +78,34 @@ test("does not mutate the input list", function () {
   assertEqual(JSON.stringify(list), snapshot);
 });
 
+function fakeStorage(initial) {
+  var data = {};
+  if (initial !== undefined) data.todos = initial;
+  return {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+    setItem: function (k, v) { data[k] = String(v); }
+  };
+}
+
+test("load returns [] when nothing saved", function () {
+  assertEqual(loadTodos(fakeStorage()), []);
+});
+
+test("load returns [] on corrupt JSON", function () {
+  assertEqual(loadTodos(fakeStorage("{not json")), []);
+});
+
+test("load returns [] when data is not an array", function () {
+  assertEqual(loadTodos(fakeStorage('{"a":1}')), []);
+});
+
+test("save then load round-trips", function () {
+  var s = fakeStorage();
+  var list = [{ id: 1, text: "a", done: false }, { id: 2, text: "b", done: true }];
+  saveTodos(s, list);
+  assertEqual(loadTodos(s), list);
+});
+
 var summary = document.createElement("div");
 summary.id = "summary";
 summary.textContent = passed + " passed, " + failed + " failed";

@@ -17,3 +17,18 @@ function toggleTodo(list, id) {
 function removeTodo(list, id) {
   return list.filter(function (t) { return t.id !== id; });
 }
+
+function loadTodos(storage) {
+  var raw = storage.getItem("todos");
+  if (raw === null || raw === undefined) return [];
+  try {
+    var data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveTodos(storage, list) {
+  storage.setItem("todos", JSON.stringify(list));
+}
