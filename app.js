@@ -1,11 +1,13 @@
-var todos = loadTodos(localStorage);
+var store = null;
+try { store = localStorage; } catch (e) { store = null; }
+var todos = store ? loadTodos(store) : [];
 var listEl = document.getElementById("list");
 var inputEl = document.getElementById("new-todo");
 var addBtn = document.getElementById("add-btn");
 
 function update(newTodos) {
   todos = newTodos;
-  saveTodos(localStorage, todos);
+  if (store) saveTodos(store, todos);
   render();
 }
 

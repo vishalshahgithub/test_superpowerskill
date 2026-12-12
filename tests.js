@@ -106,6 +106,26 @@ test("save then load round-trips", function () {
   assertEqual(loadTodos(s), list);
 });
 
+test("load drops invalid items", function () {
+  var s = fakeStorage('[null, 1, {}, {"id":1,"text":"a","done":false}]');
+  assertEqual(loadTodos(s), [{ id: 1, text: "a", done: false }]);
+});
+
+test("load returns [] when getItem throws", function () {
+  var s = { getItem: function () { throw new Error("denied"); }, setItem: function () {} };
+  assertEqual(loadTodos(s), []);
+});
+
+test("save does not throw when setItem throws", function () {
+  var s = { getItem: function () { return null; }, setItem: function () { throw new Error("quota"); } };
+  saveTodos(s, [{ id: 1, text: "a", done: false }]);
+});
+
+test("toggle preserves extra properties", function () {
+  var list = [{ id: 1, text: "a", done: false, due: "2026-01-01" }];
+  assertEqual(toggleTodo(list, 1), [{ id: 1, text: "a", done: true, due: "2026-01-01" }]);
+});
+
 var summary = document.createElement("div");
 summary.id = "summary";
 summary.textContent = passed + " passed, " + failed + " failed";

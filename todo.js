@@ -10,7 +10,7 @@ function addTodo(list, text) {
 
 function toggleTodo(list, id) {
   return list.map(function (t) {
-    return t.id === id ? { id: t.id, text: t.text, done: !t.done } : t;
+    return t.id === id ? Object.assign({}, t, { done: !t.done }) : t;
   });
 }
 
@@ -19,16 +19,24 @@ function removeTodo(list, id) {
 }
 
 function loadTodos(storage) {
-  var raw = storage.getItem("todos");
-  if (raw === null || raw === undefined) return [];
   try {
+    var raw = storage.getItem("todos");
+    if (raw === null || raw === undefined) return [];
     var data = JSON.parse(raw);
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) return [];
+    return data.filter(function (t) {
+      return t && typeof t === "object" && typeof t.id === "number" &&
+        typeof t.text === "string" && typeof t.done === "boolean";
+    });
   } catch (e) {
     return [];
   }
 }
 
 function saveTodos(storage, list) {
-  storage.setItem("todos", JSON.stringify(list));
+  try {
+    storage.setItem("todos", JSON.stringify(list));
+  } catch (e) {
+    // storage unavailable or full; keep working in memory
+  }
 }
