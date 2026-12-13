@@ -126,6 +126,48 @@ test("toggle preserves extra properties", function () {
   assertEqual(toggleTodo(list, 1), [{ id: 1, text: "a", done: true, due: "2026-01-01" }]);
 });
 
+test("add stores a valid due date", function () {
+  assertEqual(addTodo([], "a", "2026-12-25"), [{ id: 1, text: "a", done: false, due: "2026-12-25" }]);
+});
+
+test("add ignores empty due", function () {
+  assertEqual(addTodo([], "a", ""), [{ id: 1, text: "a", done: false }]);
+});
+
+test("add ignores malformed due", function () {
+  assertEqual(addTodo([], "a", "tomorrow"), [{ id: 1, text: "a", done: false }]);
+});
+
+test("two-arg addTodo still works", function () {
+  assertEqual(addTodo([], "a"), [{ id: 1, text: "a", done: false }]);
+});
+
+test("overdue when open and past", function () {
+  assertEqual(isOverdue({ id: 1, text: "a", done: false, due: "2026-12-01" }, "2026-12-12"), true);
+});
+
+test("not overdue when done", function () {
+  assertEqual(isOverdue({ id: 1, text: "a", done: true, due: "2026-12-01" }, "2026-12-12"), false);
+});
+
+test("not overdue when due today", function () {
+  assertEqual(isOverdue({ id: 1, text: "a", done: false, due: "2026-12-12" }, "2026-12-12"), false);
+});
+
+test("not overdue without due", function () {
+  assertEqual(isOverdue({ id: 1, text: "a", done: false }, "2026-12-12"), false);
+});
+
+test("load keeps todo without due", function () {
+  var s = fakeStorage('[{"id":1,"text":"a","done":false}]');
+  assertEqual(loadTodos(s), [{ id: 1, text: "a", done: false }]);
+});
+
+test("load drops todo with non-string due", function () {
+  var s = fakeStorage('[{"id":1,"text":"a","done":false,"due":5}]');
+  assertEqual(loadTodos(s), []);
+});
+
 var summary = document.createElement("div");
 summary.id = "summary";
 summary.textContent = passed + " passed, " + failed + " failed";
