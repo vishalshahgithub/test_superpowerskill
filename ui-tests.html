@@ -10,7 +10,8 @@
 <script src="todo.js"></script>
 <script>
 // Markup copy: one line per line of index.html's <main>...</main> block (verbatim).
-// scripts/check.sh greps index.html for each of these lines to catch drift.
+// Drift versus index.html is verified by scripts/check.sh (Task 2), not by this page.
+/* MARKUP-BEGIN */
 var MARKUP = [
 '<main>',
 '  <h1>Todo</h1>',
@@ -27,6 +28,7 @@ var MARKUP = [
 '  <ul id="list"></ul>',
 '</main>'
 ].join("\n");
+/* MARKUP-END */
 
 var PAST = "2000-01-01";
 var passed = 0, failed = 0;
@@ -71,7 +73,8 @@ function texts() {
 var tests = [];
 function test(name, fn) { tests.push({ name: name, fn: fn }); }
 
-test("markup copy has everything app.js needs", function () {
+// Only checks required elements exist; drift versus index.html is checked by scripts/check.sh (Task 2).
+test("markup copy has required elements", function () {
   assertEqual(!!(q("#list") && q("#new-todo") && q("#new-due") && q("#add-btn")), true);
   assertEqual(fixture.querySelectorAll("#filters button[data-filter]").length, 3);
 });
