@@ -31,6 +31,12 @@ var MARKUP = [
 /* MARKUP-END */
 
 var PAST = "2000-01-01";
+// These tests use the real "todos" key; preserve and restore any existing user data.
+var savedTodos = localStorage.getItem("todos");
+function restoreTodos() {
+  if (savedTodos === null) localStorage.removeItem("todos");
+  else localStorage.setItem("todos", savedTodos);
+}
 var passed = 0, failed = 0;
 var fixture = document.getElementById("fixture");
 
@@ -165,7 +171,7 @@ test("corrupt storage starts empty", function () {
 
 function run(i) {
   if (i >= tests.length) {
-    localStorage.removeItem("todos");
+    restoreTodos();
     var summary = document.createElement("div");
     summary.id = "summary";
     summary.textContent = passed + " passed, " + failed + " failed";
@@ -184,7 +190,8 @@ function run(i) {
     report("fail", "FAIL " + t.name + ": " + e.message);
   }).then(function () { run(i + 1); });
 }
-run(0);
+window.addEventListener("error", restoreTodos);
+try { run(0); } catch (e) { restoreTodos(); throw e; }
 </script>
 </body>
 </html>

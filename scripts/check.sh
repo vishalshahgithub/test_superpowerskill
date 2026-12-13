@@ -5,6 +5,8 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$(pwd)
 fail=0
+ERRF=$(mktemp)
+trap 'rm -f "$ERRF"' EXIT
 
 find_browser() {
   if [ -n "${BROWSER:-}" ]; then
@@ -39,12 +41,16 @@ if command -v timeout >/dev/null 2>&1; then tmo=(timeout 60); fi
 
 run_page() {
   local page=$1 dom summary
-  dom=$("${tmo[@]}" "$BROWSER_BIN" "${flags[@]}" "$(to_url "$page")" 2>/dev/null | tr -d '\r')
+  dom=$("${tmo[@]}" "$BROWSER_BIN" "${flags[@]}" "$(to_url "$page")" 2>"$ERRF" | tr -d '\r')
   summary=$(printf '%s\n' "$dom" | grep -o 'id="summary">[^<]*' | head -n1 | sed 's/^id="summary">//')
-  if [ -z "$summary" ]; then echo "FAIL $page: no summary line found (browser failed, hung, or page broke)"; return 1; fi
+  if [ -z "$summary" ]; then
+    echo "FAIL $page: no summary line found (browser failed, hung, or page broke)"
+    echo "--- browser stderr ---"; cat "$ERRF"; echo "--- end stderr ---"
+    return 1
+  fi
   echo "$page: $summary"
-  if ! printf '%s' "$summary" | grep -Eq '^[0-9]+ passed, 0 failed$'; then
-    echo "FAIL $page: failures reported"
+  if ! printf '%s' "$summary" | grep -Eq '^[0-9]+ passed, 0 failed$' || printf '%s' "$summary" | grep -Eq '^0 passed'; then
+    echo "FAIL $page: failures reported or no tests passed"
     printf '%s\n' "$dom" | grep -o 'FAIL[^<]*'
     return 1
   fi
@@ -65,12 +71,36 @@ else
   diff <(printf '%s\n' "$orig") <(printf '%s\n' "$copy"); fail=1
 fi
 
-# CSP presence (cannot be tested in-page: fetch/XHR of index.html is blocked on file://).
-csp=$(grep -i 'http-equiv="Content-Security-Policy"' index.html || true)
-for d in "default-src 'none'" "script-src 'self'" "style-src 'self'" "base-uri 'none'" "form-action 'none'"; do
-  if ! printf '%s' "$csp" | grep -qF "$d"; then echo "FAIL csp: index.html CSP meta missing: $d"; fail=1; fi
-done
-[ $fail -eq 0 ] && echo "csp: present"
+# CSP: the meta tag must equal this exact string and be the first element after <head>
+# (cannot be tested in-page: fetch/XHR of index.html is blocked on file://).
+EXPECTED_CSP='<meta http-equiv="Content-Security-Policy" content="default-src '"'none'"'; script-src '"'self'"'; style-src '"'self'"'; base-uri '"'none'"'; form-action '"'none'"'">'
+csp_fail=0
+first_after_head=$(tr -d '\r' < index.html | sed -n '/<head>/{n;p;q}')
+if [ "$first_after_head" != "$EXPECTED_CSP" ]; then
+  echo "FAIL csp: first element after <head> in index.html is not the exact expected CSP meta tag"
+  echo "  expected: $EXPECTED_CSP"
+  echo "  got:      $first_after_head"
+  csp_fail=1
+fi
+if [ "$(tr -d '\r' < index.html | grep -cxF "$EXPECTED_CSP")" != "1" ]; then
+  echo "FAIL csp: exact CSP meta line not found exactly once in index.html"
+  csp_fail=1
+fi
+if [ "$(tr -d '\r' < index.html | grep -ci 'Content-Security-Policy')" != "1" ]; then
+  echo "FAIL csp: index.html must mention Content-Security-Policy exactly once (comment or duplicate tag?)"
+  csp_fail=1
+fi
+if [ $csp_fail -eq 0 ]; then echo "csp: present and exact"; else fail=1; fi
+
+# App must still run under its CSP: app.js sets class="current" on the active filter at render.
+dom=$("${tmo[@]}" "$BROWSER_BIN" "${flags[@]}" "$(to_url index.html)" 2>"$ERRF" | tr -d '\r')
+if printf '%s' "$dom" | grep -qF 'data-filter="all" class="current"'; then
+  echo "app-runs-under-csp: ok (index.html rendered by app.js)"
+else
+  echo "FAIL app-runs-under-csp: index.html DOM lacks data-filter=\"all\" class=\"current\" (app.js blocked or broken)"
+  echo "--- browser stderr ---"; cat "$ERRF"; echo "--- end stderr ---"
+  fail=1
+fi
 
 if [ $fail -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "CHECKS FAILED"; fi
 exit $fail
