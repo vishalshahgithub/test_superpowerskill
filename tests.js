@@ -126,6 +126,38 @@ test("toggle preserves extra properties", function () {
   assertEqual(toggleTodo(list, 1), [{ id: 1, text: "a", done: true, due: "2026-01-01" }]);
 });
 
+var filterSample = [{ id: 1, text: "a", done: false }, { id: 2, text: "b", done: true }, { id: 3, text: "c", done: false }];
+
+test("filter all returns everything", function () {
+  assertEqual(filterTodos(filterSample, "all"), filterSample);
+});
+
+test("filter active returns only open", function () {
+  assertEqual(filterTodos(filterSample, "active"), [filterSample[0], filterSample[2]]);
+});
+
+test("filter done returns only done", function () {
+  assertEqual(filterTodos(filterSample, "done"), [filterSample[1]]);
+});
+
+test("unknown status returns everything", function () {
+  assertEqual(filterTodos(filterSample, "bogus"), filterSample);
+  assertEqual(filterTodos(filterSample, undefined), filterSample);
+});
+
+test("filter does not mutate input", function () {
+  var snapshot = JSON.stringify(filterSample);
+  filterTodos(filterSample, "active");
+  filterTodos(filterSample, "done");
+  filterTodos(filterSample, "all");
+  assertEqual(JSON.stringify(filterSample), snapshot);
+});
+
+test("filter on empty list returns empty", function () {
+  assertEqual(filterTodos([], "active"), []);
+  assertEqual(filterTodos([], "all"), []);
+});
+
 var summary = document.createElement("div");
 summary.id = "summary";
 summary.textContent = passed + " passed, " + failed + " failed";

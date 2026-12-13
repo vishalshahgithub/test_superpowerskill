@@ -40,3 +40,9 @@ function saveTodos(storage, list) {
     // storage unavailable or full; keep working in memory
   }
 }
+
+function filterTodos(list, status) {
+  if (status === "active") return list.filter(function (t) { return !t.done; });
+  if (status === "done") return list.filter(function (t) { return t.done; });
+  return list.slice();
+}
