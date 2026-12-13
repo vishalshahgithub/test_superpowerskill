@@ -4,6 +4,8 @@ var todos = store ? loadTodos(store) : [];
 var listEl = document.getElementById("list");
 var inputEl = document.getElementById("new-todo");
 var addBtn = document.getElementById("add-btn");
+var filterBtns = document.querySelectorAll("#filters button");
+var filter = "all";
 
 function update(newTodos) {
   todos = newTodos;
@@ -13,7 +15,10 @@ function update(newTodos) {
 
 function render() {
   listEl.textContent = "";
-  todos.forEach(function (t) {
+  for (var i = 0; i < filterBtns.length; i++) {
+    filterBtns[i].className = filterBtns[i].getAttribute("data-filter") === filter ? "current" : "";
+  }
+  filterTodos(todos, filter).forEach(function (t) {
     var li = document.createElement("li");
     if (t.done) li.className = "done";
 
@@ -41,6 +46,13 @@ function addFromInput() {
   update(addTodo(todos, inputEl.value));
   inputEl.value = "";
   inputEl.focus();
+}
+
+for (var i = 0; i < filterBtns.length; i++) {
+  filterBtns[i].addEventListener("click", function (e) {
+    filter = e.currentTarget.getAttribute("data-filter");
+    render();
+  });
 }
 
 addBtn.addEventListener("click", addFromInput);
