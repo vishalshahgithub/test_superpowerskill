@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Todo UI tests</title>
+<style>body{font-family:monospace}.pass{color:green}.fail{color:red}#fixture{border:1px dashed #999;padding:4px;margin:8px 0}</style>
+</head>
+<body>
+<div id="fixture"></div>
+<script src="todo.js"></script>
+<script>
+// Markup copy: one line per line of index.html's <main>...</main> block (verbatim).
+// Drift versus index.html is verified by scripts/check.sh (Task 2), not by this page.
+/* MARKUP-BEGIN */
+var MARKUP = [
+'<main>',
+'  <h1>Todo</h1>',
+'  <div class="add">',
+'    <input id="new-todo" type="text" placeholder="What needs doing?" autofocus>',
+'    <input id="new-due" type="date">',
+'    <button id="add-btn" type="button">Add</button>',
+'  </div>',
+'  <div id="filters">',
+'    <button type="button" data-filter="all">All</button>',
+'    <button type="button" data-filter="active">Active</button>',
+'    <button type="button" data-filter="done">Done</button>',
+'  </div>',
+'  <ul id="list"></ul>',
+'</main>'
+].join("\n");
+/* MARKUP-END */
+
+var PAST = "2000-01-01";
+// These tests use the real "todos" key; preserve and restore any existing user data.
+var savedTodos = localStorage.getItem("todos");
+function restoreTodos() {
+  if (savedTodos === null) localStorage.removeItem("todos");
+  else localStorage.setItem("todos", savedTodos);
+}
+var passed = 0, failed = 0;
+var fixture = document.getElementById("fixture");
+
+function report(cls, text) {
+  var div = document.createElement("div");
+  div.className = cls;
+  div.textContent = text;
+  document.body.appendChild(div);
+}
+
+function assertEqual(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error("expected " + b + " but got " + a);
+}
+
+// Rebuild the markup and re-run app.js (fresh listeners, state re-read from
+// localStorage). Resolves once the script has executed.
+function loadApp() {
+  fixture.innerHTML = MARKUP;
+  return new Promise(function (resolve, reject) {
+    var s = document.createElement("script");
+    s.src = "app.js";
+    s.onload = function () { s.remove(); resolve(); };
+    s.onerror = function () { reject(new Error("could not load app.js")); };
+    document.head.appendChild(s);
+  });
+}
+
+function q(sel) { return fixture.querySelector(sel); }
+function items() { return fixture.querySelectorAll("#list li"); }
+function addTask(text, due) {
+  q("#new-todo").value = text;
+  q("#new-due").value = due || "";
+  q("#add-btn").click();
+}
+function texts() {
+  return Array.prototype.map.call(items(), function (li) { return li.children[1].textContent; });
+}
+
+var tests = [];
+function test(name, fn) { tests.push({ name: name, fn: fn }); }
+
+// Only checks required elements exist; drift versus index.html is checked by scripts/check.sh (Task 2).
+test("markup copy has required elements", function () {
+  assertEqual(!!(q("#list") && q("#new-todo") && q("#new-due") && q("#add-btn")), true);
+  assertEqual(fixture.querySelectorAll("#filters button[data-filter]").length, 3);
+});
+
+test("add shows task", function () {
+  addTask("milk");
+  assertEqual(texts(), ["milk"]);
+  assertEqual(q("#new-todo").value, "");
+});
+
+test("add via Enter key", function () {
+  q("#new-todo").value = "eggs";
+  q("#new-todo").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  assertEqual(texts(), ["eggs"]);
+});
+
+test("blank add ignored", function () {
+  addTask("   ");
+  assertEqual(items().length, 0);
+  assertEqual(localStorage.getItem("todos") === null || localStorage.getItem("todos") === "[]", true);
+});
+
+test("toggle marks done", function () {
+  addTask("milk");
+  var cb = q("#list li input[type=checkbox]");
+  cb.checked = true;
+  cb.dispatchEvent(new Event("change"));
+  assertEqual(items()[0].className.indexOf("done") !== -1, true);
+  assertEqual(q("#list li input[type=checkbox]").checked, true);
+});
+
+test("delete removes", function () {
+  addTask("a"); addTask("b");
+  items()[0].querySelector("button").click();
+  assertEqual(texts(), ["b"]);
+});
+
+test("filter active/done/all", function () {
+  addTask("a"); addTask("b");
+  var cb = items()[0].querySelector("input");
+  cb.checked = true;
+  cb.dispatchEvent(new Event("change"));
+  q('#filters [data-filter="active"]').click();
+  assertEqual(texts(), ["b"]);
+  q('#filters [data-filter="done"]').click();
+  assertEqual(texts(), ["a"]);
+  q('#filters [data-filter="all"]').click();
+  assertEqual(texts(), ["a", "b"]);
+  assertEqual(q('#filters [data-filter="all"]').className, "current");
+});
+
+test("overdue class on past open task", function () {
+  addTask("old", PAST);
+  assertEqual(items()[0].className.indexOf("overdue") !== -1, true);
+});
+
+test("done past task not overdue", function () {
+  addTask("old", PAST);
+  var cb = items()[0].querySelector("input");
+  cb.checked = true;
+  cb.dispatchEvent(new Event("change"));
+  assertEqual(items()[0].className.indexOf("overdue"), -1);
+  assertEqual(items()[0].className.indexOf("done") !== -1, true);
+});
+
+test("html in text shown literally", function () {
+  addTask("<b>x</b><img src=x>");
+  assertEqual(texts(), ["<b>x</b><img src=x>"]);
+  assertEqual(items()[0].querySelectorAll("b, img").length, 0);
+});
+
+test("persists across simulated reload", function () {
+  addTask("keep", PAST);
+  return loadApp().then(function () {
+    assertEqual(texts(), ["keep"]);
+    assertEqual(items()[0].querySelector(".due").textContent, PAST);
+  });
+});
+
+test("corrupt storage starts empty", function () {
+  localStorage.setItem("todos", "{not json");
+  return loadApp().then(function () {
+    assertEqual(items().length, 0);
+    addTask("fresh");
+    assertEqual(texts(), ["fresh"]);
+  });
+});
+
+function run(i) {
+  if (i >= tests.length) {
+    restoreTodos();
+    var summary = document.createElement("div");
+    summary.id = "summary";
+    summary.textContent = passed + " passed, " + failed + " failed";
+    document.body.appendChild(summary);
+    return;
+  }
+  var t = tests[i];
+  localStorage.removeItem("todos");
+  loadApp().then(function () {
+    return t.fn();
+  }).then(function () {
+    passed++;
+    report("pass", "PASS " + t.name);
+  }, function (e) {
+    failed++;
+    report("fail", "FAIL " + t.name + ": " + e.message);
+  }).then(function () { run(i + 1); });
+}
+window.addEventListener("error", restoreTodos);
+try { run(0); } catch (e) { restoreTodos(); throw e; }
+</script>
+</body>
+</html>
