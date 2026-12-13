@@ -10,3 +10,6 @@ li span { flex: 1; word-break: break-word; }
 li.done span { text-decoration: line-through; color: #888; }
 #filters { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
 #filters button.current { background: #3b5bdb; color: #fff; border-color: #3b5bdb; }
+li span.due { flex: none; font-size: 0.8rem; color: #888; }
+li.overdue span { color: #c62828; }
+.add input[type="date"] { flex: none; }

@@ -3,6 +3,7 @@ try { store = localStorage; } catch (e) { store = null; }
 var todos = store ? loadTodos(store) : [];
 var listEl = document.getElementById("list");
 var inputEl = document.getElementById("new-todo");
+var dueEl = document.getElementById("new-due");
 var addBtn = document.getElementById("add-btn");
 var filterBtns = document.querySelectorAll("#filters button");
 var filter = "all";
@@ -18,9 +19,14 @@ function render() {
   for (var i = 0; i < filterBtns.length; i++) {
     filterBtns[i].className = filterBtns[i].getAttribute("data-filter") === filter ? "current" : "";
   }
+  var now = new Date();
+  var today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   filterTodos(todos, filter).forEach(function (t) {
     var li = document.createElement("li");
-    if (t.done) li.className = "done";
+    var classes = [];
+    if (t.done) classes.push("done");
+    if (isOverdue(t, today)) classes.push("overdue");
+    li.className = classes.join(" ");
 
     var cb = document.createElement("input");
     cb.type = "checkbox";
@@ -37,13 +43,20 @@ function render() {
 
     li.appendChild(cb);
     li.appendChild(span);
+    if (t.due) {
+      var due = document.createElement("span");
+      due.className = "due";
+      due.textContent = t.due;
+      li.appendChild(due);
+    }
     li.appendChild(del);
     listEl.appendChild(li);
   });
 }
 
 function addFromInput() {
-  update(addTodo(todos, inputEl.value));
+  update(addTodo(todos, inputEl.value, dueEl.value));
+  dueEl.value = "";
   inputEl.value = "";
   inputEl.focus();
 }

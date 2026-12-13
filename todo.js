@@ -1,11 +1,17 @@
-function addTodo(list, text) {
+function addTodo(list, text, due) {
   var trimmed = String(text).trim();
   if (trimmed === "") return list;
   var maxId = 0;
   for (var i = 0; i < list.length; i++) {
     if (list[i].id > maxId) maxId = list[i].id;
   }
-  return list.concat([{ id: maxId + 1, text: trimmed, done: false }]);
+  var todo = { id: maxId + 1, text: trimmed, done: false };
+  if (typeof due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(due)) todo.due = due;
+  return list.concat([todo]);
+}
+
+function isOverdue(todo, today) {
+  return !todo.done && typeof todo.due === "string" && todo.due < today;
 }
 
 function toggleTodo(list, id) {
@@ -26,7 +32,8 @@ function loadTodos(storage) {
     if (!Array.isArray(data)) return [];
     return data.filter(function (t) {
       return t && typeof t === "object" && typeof t.id === "number" &&
-        typeof t.text === "string" && typeof t.done === "boolean";
+        typeof t.text === "string" && typeof t.done === "boolean" &&
+        (t.due === undefined || typeof t.due === "string");
     });
   } catch (e) {
     return [];
