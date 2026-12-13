@@ -8,3 +8,6 @@ ul { list-style: none; padding: 0; margin: 0; }
 li { display: flex; align-items: center; gap: 0.6rem; background: #fff; padding: 0.6rem 0.8rem; margin-bottom: 0.4rem; border-radius: 4px; }
 li span { flex: 1; word-break: break-word; }
 li.done span { text-decoration: line-through; color: #888; }
+li span.due { flex: none; font-size: 0.8rem; color: #888; }
+li.overdue span { color: #c62828; }
+.add input[type="date"] { flex: none; }
